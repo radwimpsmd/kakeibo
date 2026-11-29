@@ -74,6 +74,18 @@ h2{font-size:14px;margin:0 0 10px;color:var(--sub)}
 .seg.s3{grid-template-columns:repeat(3,1fr)}
 .seg.s3 button{font-size:13px;padding:10px 2px}
 #pay{margin-top:12px}
+.it.tap{cursor:pointer}
+.it.tap:active{opacity:.7}
+.ed{position:fixed;inset:0;z-index:50;background:rgba(30,40,45,.45);display:none;align-items:flex-end;justify-content:center}
+.ed.on{display:flex}
+.edp{width:100%;max-width:520px;max-height:92vh;overflow-y:auto;background:var(--card);border-radius:24px 24px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+.edp h3{margin:0 0 4px;font-size:16px;text-align:center}
+.edp .row{margin-top:10px}
+.edp #edamt{width:100%;font-size:28px;font-weight:700;text-align:right;border:0;border-bottom:2px solid var(--line);background:none;color:var(--tx);padding:10px 4px;outline:none}
+.edb{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:16px}
+.edb button{border:0;border-radius:14px;font-size:16px;font-weight:700;padding:14px}
+#edcancel{background:var(--bg2);color:var(--tx)}
+#edsave{background:var(--ac);color:var(--acx)}
 .pies line{stroke:var(--sub);stroke-width:1}
 .svt small{display:block;font-size:12px;color:var(--sub)}
 .svt strong{font-size:28px;color:var(--inc)}
@@ -131,6 +143,15 @@ h2{font-size:14px;margin:0 0 10px;color:var(--sub)}
   <div class="gtx" id="dlmsg">全期間の家計簿と貯金の記録を書き出します。</div>
 </div>
 
+<div class="ed" id="ed"><div class="edp">
+  <h3>記録を編集</h3>
+  <div class="seg" id="edtype"><button data-t="e">支出</button><button data-t="i">収入</button></div>
+  <input id="edamt" type="text" inputmode="numeric" autocomplete="off">
+  <div class="chips" id="edchips"></div>
+  <div class="seg s3" id="edpay" style="margin-top:12px"><button data-p="現金">現金</button><button data-p="クレジットカード">クレジットカード</button><button data-p="電子マネー">電子マネー</button></div>
+  <div class="row"><input id="eddt" type="date"><input id="edmemo" type="text" placeholder="タイトル(任意)"></div>
+  <div class="edb"><button id="edcancel">キャンセル</button><button id="edsave">保存する</button></div>
+</div></div>
 <script>
 var K='kakeibo-v1';
 var CATS={e:['食費','外食費','日用品','交通','住居','光熱費','通信','娯楽','医療','衣服','保険','教育','交際費','美容','子ども','ペット','税金','車','旅行','趣味','妻生活費','妻ボーナス','年末調整','由依子へ','紡へ','絃へ','その他'],i:['給与','賞与','妻ボーナス','年末調整','その他']};
@@ -170,7 +191,7 @@ function render(){
   cur.forEach(function(x){dt[x.d]=(dt[x.d]||0)+(x.t==='i'?x.a:-x.a)});
   cur.forEach(function(x){
     if(x.d!==last){last=x.d;var dd=new Date(x.d+'T00:00:00');h+='<div class="day"><span>'+(dd.getMonth()+1)+'/'+dd.getDate()+'('+W[dd.getDay()]+')</span><em style="font-style:normal">'+yen(dt[x.d])+'</em></div>'}
-    h+='<div class="it"><div class="ic '+x.t+'">'+(IC[x.c]||'✨')+'</div><div class="n">'+esc(x.m||x.c)+'<small>'+esc(x.c)+(x.p?' ・'+esc(x.p):'')+'</small></div><div class="v" style="color:var(--'+(x.t==='i'?'inc':'exp')+')">'+(x.t==='i'?'+':'-')+yen(x.a)+'</div><button'+(delId===x.id?' class="cf"':'')+' data-d="'+x.id+'">'+(delId===x.id?'本当に削除?':'削除')+'</button></div>';
+    h+='<div class="it tap" data-e="'+x.id+'"><div class="ic '+x.t+'">'+(IC[x.c]||'✨')+'</div><div class="n">'+esc(x.m||x.c)+'<small>'+esc(x.c)+(x.p?' ・'+esc(x.p):'')+'</small></div><div class="v" style="color:var(--'+(x.t==='i'?'inc':'exp')+')">'+(x.t==='i'?'+':'-')+yen(x.a)+'</div><button'+(delId===x.id?' class="cf"':'')+' data-d="'+x.id+'">'+(delId===x.id?'本当に削除?':'削除')+'</button></div>';
   });
   $('list').innerHTML=h||'<div class="empty">この月の記録はありません</div>';
 }
@@ -187,10 +208,40 @@ $('add').onclick=function(){
   data.push({id:Date.now(),d:d,t:type,c:cat,a:a,m:$('memo').value.trim(),p:type==='e'?pay:''});
   save();$('amt').value='';$('memo').value='';ym=ymOf(d);render();
 };
+var edId=null,edT='e',edC='',edP='現金';
+function edChips(){
+  var l=CATS[edT].slice();if(edC&&l.indexOf(edC)<0)l.splice(l.length-1,0,edC);
+  $('edchips').innerHTML=l.map(function(c){return '<button class="'+(c===edC?'on':'')+'" data-c="'+c+'"><span>'+((window.IC&&window.IC[c])||'✨')+'</span>'+c+'</button>'}).join('');
+  $('edpay').style.display=edT==='i'?'none':'';
+  var b=$('edtype').children;for(var i=0;i<b.length;i++)b[i].className=b[i].getAttribute('data-t')===edT?'on':'';
+  var q=$('edpay').children;for(var j=0;j<q.length;j++)q[j].className=q[j].getAttribute('data-p')===edP?'on':'';
+}
+function edOpen(id){
+  var x=data.filter(function(r){return r.id===id})[0];if(!x)return;
+  edId=id;edT=x.t;edC=x.c;edP=x.p||'現金';
+  $('edamt').value='¥ '+x.a.toLocaleString('ja-JP');$('eddt').value=x.d;$('edmemo').value=x.m||'';
+  edChips();$('ed').className='ed on';
+}
+function edClose(){$('ed').className='ed';edId=null}
+$('edtype').onclick=function(e){var b=e.target.closest('button');if(!b)return;var t=b.getAttribute('data-t');if(t===edT)return;edT=t;edC=CATS[t][0];edChips()};
+$('edchips').onclick=function(e){var b=e.target.closest('button');var c=b&&b.getAttribute('data-c');if(c){edC=c;edChips()}};
+$('edpay').onclick=function(e){var b=e.target.closest('button');if(!b)return;edP=b.getAttribute('data-p');edChips()};
+$('edamt').oninput=function(){var v=this.value.replace(/[^0-9]/g,'');this.value=v?'¥ '+(+v).toLocaleString('ja-JP'):''};
+$('edcancel').onclick=edClose;
+$('ed').onclick=function(e){if(e.target===this)edClose()};
+$('edsave').onclick=function(){
+  var a=parseInt($('edamt').value.replace(/[^0-9]/g,''),10);if(!a){$('edamt').focus();return}
+  for(var i=0;i<data.length;i++){if(data[i].id===edId){
+    data[i].t=edT;data[i].c=edC;data[i].a=a;data[i].d=$('eddt').value||data[i].d;data[i].m=$('edmemo').value.trim();data[i].p=edT==='e'?edP:'';
+    ym=ymOf(data[i].d);break}}
+  save();edClose();delId=null;render();
+};
 $('list').onclick=function(e){
-  var id=e.target.getAttribute('data-d');if(!id)return;id=+id;
-  if(delId===id){data=data.filter(function(x){return x.id!==id});delId=null;save()}else{delId=id}
-  render();
+  var id=e.target.getAttribute('data-d');
+  if(id){id=+id;
+    if(delId===id){data=data.filter(function(x){return x.id!==id});delId=null;save()}else{delId=id}
+    render();return}
+  var r=e.target.closest('[data-e]');if(r){delId=null;edOpen(+r.getAttribute('data-e'))}
 };
 try{$('ttl').value=localStorage.getItem(K+'-title')||'わが家の家計簿'}catch(e){$('ttl').value='わが家の家計簿'}
 $('ttl').oninput=function(){try{localStorage.setItem(K+'-title',this.value)}catch(e){}document.title=this.value||'かんたん家計簿'};
