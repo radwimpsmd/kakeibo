@@ -133,7 +133,7 @@ h2{font-size:14px;margin:0 0 10px;color:var(--sub)}
 
 <script>
 var K='kakeibo-v1';
-var CATS={e:['食費','外食費','日用品','交通','住居','光熱費','通信','娯楽','医療','衣服','保険','教育','交際費','美容','子ども','ペット','税金','車','旅行','趣味','妻生活費','妻ボーナス','年末調整','その他'],i:['給与','賞与','妻ボーナス','年末調整','その他']};
+var CATS={e:['食費','外食費','日用品','交通','住居','光熱費','通信','娯楽','医療','衣服','保険','教育','交際費','美容','子ども','ペット','税金','車','旅行','趣味','妻生活費','妻ボーナス','年末調整','由依子へ','紡へ','絃へ','その他'],i:['給与','賞与','妻ボーナス','年末調整','その他']};
 var data=[];
 try{data=JSON.parse(localStorage.getItem(K)||'[]')}catch(e){data=[]}
 var type='e',cat='食費',now=new Date(),ym=now.getFullYear()*100+now.getMonth()+1,delId=null;
@@ -166,7 +166,7 @@ function render(){
   $('sdet').hidden=!openDet;if(typeof svRender==='function'&&Array.isArray(sv))svRender();$('arw').textContent=openDet?'▾':'▸';
   $('cat').innerHTML=ks.length?ks.map(function(k){var p=Math.round(by[k]/exp*100);return '<div class="bar">'+esc(k)+'<span>'+yen(by[k])+'('+p+'%)</span><i style="width:'+Math.max(p,2)+'%"></i></div>'}).join(''):'<div class="empty">まだ支出がありません</div>';
   cur.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:b.id-a.id});
-  var h='',last='',dt={},W=['日','月','火','水','木','金','土'],IC=window.IC={'外食費':'🍜','食費':'🍚','日用品':'🧴','交通':'🚃','住居':'🏠','光熱費':'💡','通信':'📱','娯楽':'🎬','医療':'💊','衣服':'👕','給与':'💼','賞与':'🎁','保険':'🛡️','教育':'📚','交際費':'🥂','美容':'💄','子ども':'🧸','ペット':'🐾','税金':'🧾','車':'🚗','旅行':'✈️','趣味':'🎨','妻生活費':'👛','妻ボーナス':'💐','年末調整':'📝','その他':'✨'};
+  var h='',last='',dt={},W=['日','月','火','水','木','金','土'],IC=window.IC={'外食費':'🍜','食費':'🍚','日用品':'🧴','交通':'🚃','住居':'🏠','光熱費':'💡','通信':'📱','娯楽':'🎬','医療':'💊','衣服':'👕','給与':'💼','賞与':'🎁','保険':'🛡️','教育':'📚','交際費':'🥂','美容':'💄','子ども':'🧸','ペット':'🐾','税金':'🧾','車':'🚗','旅行':'✈️','趣味':'🎨','妻生活費':'👛','妻ボーナス':'💐','年末調整':'📝','由依子へ':'🌷','紡へ':'🧵','絃へ':'🎶','その他':'✨'};
   cur.forEach(function(x){dt[x.d]=(dt[x.d]||0)+(x.t==='i'?x.a:-x.a)});
   cur.forEach(function(x){
     if(x.d!==last){last=x.d;var dd=new Date(x.d+'T00:00:00');h+='<div class="day"><span>'+(dd.getMonth()+1)+'/'+dd.getDate()+'('+W[dd.getDay()]+')</span><em style="font-style:normal">'+yen(dt[x.d])+'</em></div>'}
